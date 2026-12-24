@@ -1,0 +1,18 @@
+name: Wrong or missing explanation
+description: whyjoin raised an error, gave a wrong number, or missed the reason
+body:
+  - type: textarea
+    attributes:
+      label: Two small tables that show the problem
+      description: Please replace private data with made-up values.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What did whyjoin say, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Versions of whyjoin and of pandas, Polars or PyArrow
