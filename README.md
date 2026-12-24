@@ -95,6 +95,6 @@ pandas and want a wrapper that checks and merges in one call.
 ## Contributing
 
 Bug reports are welcome, above all joins that whyjoin explained wrongly or could not explain. See
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/paulinaschultes/whyjoin/blob/main/CONTRIBUTING.md).
 
-[MIT license](LICENSE)
+[MIT license](https://github.com/paulinaschultes/whyjoin/blob/main/LICENSE)

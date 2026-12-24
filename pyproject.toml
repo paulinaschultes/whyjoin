@@ -22,6 +22,11 @@ classifiers = [
 ]
 dependencies = ["narwhals>=2.25"]
 
+[project.urls]
+Source = "https://github.com/paulinaschultes/whyjoin"
+Issues = "https://github.com/paulinaschultes/whyjoin/issues"
+Changelog = "https://github.com/paulinaschultes/whyjoin/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 dev = ["pytest>=8", "hypothesis>=6.100", "ruff>=0.6", "mypy>=1.10", "build", "pandas>=2.0", "polars>=1.0", "pyarrow>=15"]
 
