@@ -180,3 +180,26 @@ def test_list_keys_are_refused():
     table = pl.DataFrame({"id": [[1]]})
     with pytest.raises(TypeError, match="single values"):
         explain(table, table, on="id")
+
+
+@pytest.mark.parametrize(
+    ("dtype", "label"), [("float64", "decimal number"), ("Int64", "whole number")]
+)
+@pytest.mark.parametrize("reverse", [False, True])
+def test_pandas_all_missing_numeric_key_against_text(dtype, label, reverse):
+    numeric = pd.DataFrame({"id": pd.Series([None, None], dtype=dtype)})
+    text = pd.DataFrame({"id": ["a", None]})
+    left, right = (text, numeric) if reverse else (numeric, text)
+    with pytest.raises(ValueError):
+        left.merge(right, on="id", how="left")
+    report = explain(left, right, on="id")
+    assert report.rows is None
+    expected = ("text", label) if reverse else (label, "text")
+    assert report.type_conflicts == (("id", *expected),)
+
+
+@pytest.mark.parametrize("values", [[], [None, None]])
+def test_pandas_missing_numeric_key_still_joins(values):
+    left = pd.DataFrame({"id": pd.Series(values, dtype=float)})
+    right = pd.DataFrame({"id": [1.0, None] if values else ["a", None]})
+    assert explain(left, right, on="id").rows == len(left.merge(right, on="id", how="left"))
