@@ -56,8 +56,9 @@ def explain(
             if (ours := left_frame.schema[a]) != (theirs := right_frame.schema[b])
         )
     else:
-        numbers_mix = left_frame.implementation.is_pandas_like()
-        conflicts = _type_conflicts(left_names, right_names, left_keys, right_keys, numbers_mix)
+        conflicts = _type_conflicts(
+            left_names, right_names, left_keys, right_keys, left_frame, right_frame
+        )
 
     def partners(key: Key, other: dict[Key, int]) -> int:
         if conflicts or (not missing_match and None in key):
@@ -137,21 +138,37 @@ def _type_conflicts(
     right_names: list[str],
     left: dict[Key, int],
     right: dict[Key, int],
-    numbers_mix: bool,
+    left_frame: nw.DataFrame[Any],
+    right_frame: nw.DataFrame[Any],
 ) -> tuple[tuple[str, str, str], ...]:
     """List the key columns whose two sides have no type in common.
 
-    With ``numbers_mix``, whole numbers, decimal numbers and true/false can join each other.
+    In pandas, whole numbers, decimal numbers and true/false can join each other.
     """
+    numbers_mix = left_frame.implementation.is_pandas_like()
     numbers = {"whole number", "decimal number", "true/false"}
 
     def kinds(keys: dict[Key, int], index: int) -> set[str]:
         one_of_each = {type(key[index]): key[index] for key in keys if key[index] is not None}
         return {kind(value) for value in one_of_each.values()}
 
+    def numeric_kind(frame: nw.DataFrame[Any], name: str) -> set[str]:
+        dtype = frame.schema[name]
+        if dtype.is_integer():
+            return {"whole number"}
+        if dtype.is_float():
+            return {"decimal number"}
+        return set()
+
     conflicts = []
     for index, (a, b) in enumerate(zip(left_names, right_names, strict=True)):
         ours, theirs = kinds(left, index), kinds(right, index)
+        # pandas checks the dtype of an all-missing numeric key, but skips empty tables.
+        if numbers_mix and left and right:
+            if not ours and theirs == {"text"}:
+                ours = numeric_kind(left_frame, a)
+            elif not theirs and ours == {"text"}:
+                theirs = numeric_kind(right_frame, b)
         joinable = ours & theirs or (numbers_mix and ours & numbers and theirs & numbers)
         if ours and theirs and not joinable:
             conflicts.append(
