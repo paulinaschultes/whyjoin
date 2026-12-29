@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Hashable
 from dataclasses import asdict, dataclass
+from html import escape
 from typing import Any, Literal
 
 How = Literal["inner", "left", "right", "full"]
@@ -103,6 +104,28 @@ class JoinReport:
 
     def __str__(self) -> str:
         """Return the report as text."""
+        lines, notes, fixes = self._sections()
+        if notes:
+            lines += ["", *(f"- {note}" for note in notes)]
+        else:
+            lines += ["", "Every row has exactly one match."]
+        if fixes:
+            lines += ["", "What would help the unmatched left rows:", *(f"- {f}" for f in fixes)]
+        return "\n".join(lines)
+
+    def _repr_html_(self) -> str:
+        """Display the report as a table in a notebook."""
+        summary, notes, fixes = self._sections()
+        rows = [("Join", summary[0]), ("Rows", summary[1])]
+        rows.extend(("Note", note) for note in notes or ["Every row has exactly one match."])
+        rows.extend(("What would help the unmatched left rows", fix) for fix in fixes)
+        body = "".join(
+            f'<tr><th scope="row">{label}</th><td>{escape(value)}</td></tr>'
+            for label, value in rows
+        )
+        return f"<table><tbody>{body}</tbody></table>"
+
+    def _sections(self) -> tuple[list[str], list[str], list[str]]:
         on = ", ".join(a if a == b else f"{a} = {b}" for a, b in self.on)
         out = "cannot be joined as they are" if self.rows is None else _count(self.rows, "row")
         lines = [
@@ -127,20 +150,15 @@ class JoinReport:
                 f"{_count(self.left.without_key, 'left row')} with a missing key will match "
                 f"{_count(self.right.without_key, 'right row')} with a missing key"
             )
-        if notes:
-            lines += ["", *(f"- {note}" for note in notes)]
-        else:
-            lines += ["", "Every row has exactly one match."]
-        if self.fixes:
-            lines += ["", "What would help the unmatched left rows:"]
-            for fix in self.fixes:
-                line = f"- {' + '.join(fix.steps)}: matches {_count(fix.rows, 'more row')}"
-                if fix.example:
-                    line += f", such as {_show(fix.example[0])} with {_show(fix.example[1])}"
-                if fix.ambiguous:
-                    line += f" ({fix.ambiguous} of them with several different right keys)"
-                lines.append(line)
-        return "\n".join(lines)
+        fixes = []
+        for fix in self.fixes:
+            line = f"{' + '.join(fix.steps)}: matches {_count(fix.rows, 'more row')}"
+            if fix.example:
+                line += f", such as {_show(fix.example[0])} with {_show(fix.example[1])}"
+            if fix.ambiguous:
+                line += f" ({fix.ambiguous} of them with several different right keys)"
+            fixes.append(line)
+        return lines, notes, fixes
 
 
 def _count(number: int, noun: str) -> str:
