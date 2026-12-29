@@ -28,6 +28,9 @@ What would help the unmatched left rows:
 
 whyjoin does not change your tables or do the join. You keep using `merge` or `join` as before.
 
+In Jupyter, put `explain(orders, customers, on="customer")` at the end of a cell to see the
+report as a table. Use `print(...)` for the text version shown above.
+
 ## Install
 
 ```bash

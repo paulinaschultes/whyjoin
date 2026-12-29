@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+import xml.etree.ElementTree as ET
 
 import pandas as pd
 import polars as pl
@@ -27,6 +28,34 @@ def test_counts(frame):
     assert (report.left.unmatched, report.right.unmatched) == (1, 1)
     assert report.left.unmatched_examples == (("c",),)
     assert report.right.repeated_examples == ((("b",), 2),)
+
+
+def test_notebook_table_matches_text(frame):
+    column = "team <id> & region"
+    left = frame({column: ["a&b ", "<other>"]})
+    right = frame({column: ["a&b", "a&b"]})
+    report = explain(left, right, on=column)
+
+    table = ET.fromstring(report._repr_html_())
+    assert table.tag == "table"
+    cells = table.findall(".//td")
+    assert all(len(cell) == 0 for cell in cells)
+    lines = str(report).splitlines()
+    assert [cell.text for cell in cells] == [
+        line.removeprefix("- ") for line in lines if line and not line.startswith("What would help")
+    ]
+    assert "remove extra spaces" in cells[-1].text
+
+
+def test_clean_notebook_table(frame):
+    table = frame({"id": [1, 2]})
+    report = explain(table, table, on="id")
+    cells = ET.fromstring(report._repr_html_()).findall(".//td")
+    assert [cell.text for cell in cells] == [
+        "left join on id",
+        "2 left rows and 2 right rows -> 2 rows",
+        "Every row has exactly one match.",
+    ]
 
 
 def test_clean_join(frame):
