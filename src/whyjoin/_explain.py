@@ -73,8 +73,8 @@ def explain(
     if how in ("right", "full"):
         rows += sum(right_lost.values())
 
-    left_side = _side(left_keys, left_lost, examples)
-    right_side = _side(right_keys, right_lost, examples)
+    left_side = _side(left_keys, left_lost, examples, missing_match)
+    right_side = _side(right_keys, right_lost, examples, missing_match)
     relationship = f"{'m' if left_side.repeated_keys else '1'}:" + (
         "m" if right_side.repeated_keys else "1"
     )
@@ -160,11 +160,11 @@ def _type_conflicts(
     return tuple(conflicts)
 
 
-def _side(keys: dict[Key, int], lost: dict[Key, int], examples: int) -> Side:
+def _side(keys: dict[Key, int], lost: dict[Key, int], examples: int, missing_match: bool) -> Side:
     def most_common(counts: dict[Key, int]) -> list[tuple[Key, int]]:
         return heapq.nsmallest(examples, counts.items(), key=lambda item: (-item[1], repr(item[0])))
 
-    repeated = {key: n for key, n in keys.items() if n > 1 and None not in key}
+    repeated = {key: n for key, n in keys.items() if n > 1 and (missing_match or None not in key)}
     return Side(
         rows=sum(keys.values()),
         unmatched=sum(lost.values()),
