@@ -88,6 +88,9 @@ def test_missing_keys():
     data = {"id": ["a", None, None]}
     in_pandas = explain(pd.DataFrame(data), pd.DataFrame(data), on="id")
     assert in_pandas.rows == 5
+    assert in_pandas.relationship == "m:m"
+    with pytest.raises(JoinError, match="expected m:1"):
+        in_pandas.require("m:1")
     assert "will match" in str(in_pandas)
     in_polars = explain(pl.DataFrame(data), pl.DataFrame(data), on="id")
     assert (in_polars.rows, in_polars.left.without_key) == (3, 2)
